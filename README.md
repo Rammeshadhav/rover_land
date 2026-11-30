@@ -113,6 +113,21 @@ echo "export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia" >> ~/
 source ~/.bashrc
 ```
 
+### 2.6 Updating later
+
+Rover Land and the robot models (`roverrobotics_ros2`) are updated separately on GitHub. To get the latest of
+both, run:
+
+```bash
+cd ~/rover_ws
+vcs pull src                  # updates every repository in src/: rover_land and roverrobotics_ros2
+rosdep install --from-paths src --ignore-src -y
+colcon build --symlink-install --packages-up-to roverrobotics_gazebo
+```
+
+Then open a new terminal. Running `vcs import` again does **not** update the files (it only downloads the new
+changes); use `vcs pull`. If you changed files yourself, `vcs pull` leaves that repository alone and tells you.
+
 ## 3. Your first launch
 
 ```bash
