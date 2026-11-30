@@ -40,7 +40,7 @@ Rover Land runs on **ROS 2 Jazzy** and **Gazebo Harmonic**, on **Ubuntu 24.04**.
 | Operating system | Ubuntu 24.04 (native, not a virtual machine) | same |
 | CPU | 4 cores | 8 cores or more |
 | Memory | 8 GB | 16 GB (each running Rover Land uses about 4.5 GB) |
-| Graphics | Any GPU with OpenGL 3.3 | NVIDIA GPU with the proprietary driver |
+| Graphics | Any GPU with OpenGL 3.3 | A separate NVIDIA (with the NVIDIA driver) or AMD Radeon card |
 | Disk | 5 GB free | 10 GB |
 
 Windows users: use Ubuntu 24.04 on a separate partition. WSL2 can work but 3D graphics are slow and are not supported here.
@@ -104,14 +104,33 @@ echo "source ~/rover_ws/install/setup.bash" >> ~/.bashrc
 source ~/.bashrc
 ```
 
-### 2.5 Laptops with NVIDIA graphics (hybrid Intel + NVIDIA)
+### 2.5 Make sure Gazebo uses your graphics card
 
-Gazebo uses the Intel graphics unless told otherwise, which halves the speed. Add this once:
+Check which graphics card will draw the simulation:
 
 ```bash
-echo "export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia" >> ~/.bashrc
-source ~/.bashrc
+sudo apt install mesa-utils
+glxinfo -B | grep "OpenGL renderer"
 ```
+
+| It shows | What to do |
+|---|---|
+| Your graphics card (NVIDIA, AMD Radeon, or Intel on a machine with only Intel graphics) | Nothing, you are set. |
+| The built-in graphics of a laptop that also has a separate card (Intel or AMD Ryzen built-in plus NVIDIA or Radeon) | Gazebo would run at about half speed. Add the matching line below once, open a new terminal and check again. |
+| `llvmpipe` | No graphics acceleration at all (usually a virtual machine or a missing driver). Gazebo will be very slow: install the driver for your card, or use a real machine. |
+
+Laptops with two graphics cards, add one of these once:
+
+```bash
+# separate NVIDIA card (with Intel or AMD Ryzen built-in graphics)
+echo "export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia" >> ~/.bashrc
+
+# separate AMD Radeon card
+echo "export DRI_PRIME=1" >> ~/.bashrc
+```
+
+Desktops and machines with a single graphics card need neither line. AMD and Intel graphics work with the drivers
+Ubuntu installs; NVIDIA cards need the NVIDIA driver (Ubuntu: Software & Updates > Additional Drivers).
 
 ### 2.6 Updating later
 
@@ -341,7 +360,7 @@ positions in `roverrobotics_gazebo/worlds/markers.yaml`, for testing detection.
 | `package 'roverrobotics_description' not found` | You skipped `vcs import` in step 2.3. Run it, then `rosdep install …` and `colcon build …` again. |
 | `ros2: command not found` or `package 'roverrobotics_gazebo' not found` | The workspace is not loaded in this terminal: `source ~/rover_ws/install/setup.bash` (or do step 2.4). |
 | "A Gazebo simulation is already running" | An old simulation is still running. Close it (Ctrl+C in its terminal), or run `pkill -f "gz sim"` and try again. |
-| Gazebo window is black or very slow, RTF below 0.5 | Check the NVIDIA step (2.5); close other heavy programs; try `headless:=true`. |
+| Gazebo window is black or very slow, RTF below 0.5 | Check that Gazebo uses your graphics card (step 2.5); close other heavy programs; try `headless:=true`. |
 | The robot does not move | Check the command reaches it: `ros2 topic echo /cmd_vel`. With several robots, use `/<name>/cmd_vel`. |
 | `Couldn't open joystick /dev/input/js0` | The pad is not connected (or was connected after the launch started): plug it in and start `sim_teleop.launch.py` again. |
 | `Duplicate package names not supported: roverrobotics_gazebo` | An old copy of `roverrobotics_ros2` still contains the simulation package. Update it: `cd ~/rover_ws/src/roverrobotics_ros2 && git pull`, then build again. |

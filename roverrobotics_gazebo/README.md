@@ -143,13 +143,16 @@ start when a Gazebo server is already running in it (two servers would share `/c
 On Ctrl-C the launch stops Gazebo with SIGINT, then SIGTERM and SIGKILL after 3 s each, so a server that
 hangs on shutdown cannot keep the launch alive.
 
-Laptops with hybrid graphics (Intel + NVIDIA): Gazebo renders the GUI and the camera/lidar sensors on the
-integrated GPU unless told otherwise, which roughly halves the real-time factor with cameras on. Start the
-launch with PRIME offload:
+Laptops with two graphics cards: Gazebo renders the GUI and the camera/lidar sensors on the built-in GPU unless
+told otherwise, which roughly halves the real-time factor with cameras on. Start the launch on the separate card
+(`glxinfo -B | grep "OpenGL renderer"` shows which one is used):
 
 ```bash
+# NVIDIA card (Intel or AMD Ryzen built-in graphics)
 __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
   ros2 launch roverrobotics_gazebo world.launch.py robot:=pro camera:=true
+# AMD Radeon card
+DRI_PRIME=1 ros2 launch roverrobotics_gazebo world.launch.py robot:=pro camera:=true
 ```
 
 Speed: the tracked Pro is the heaviest robot to simulate (34 driven rollers). On the proving ground it
