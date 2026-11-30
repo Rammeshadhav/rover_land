@@ -1,0 +1,58 @@
+# Build Rover Land with the robot models from roverrobotics_ros2 and check that the generated worlds match the
+# generator. Based on the roverrobotics_ros2 CI workflow (contributed by imaduddinamajid in RoverRobotics/roverrobotics_ros2#135).
+name: CI
+
+on:
+  push:
+    branches: [jazzy]
+  pull_request:
+    branches: [jazzy]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src/rover_land
+
+      - name: Fetch roverrobotics_ros2
+        run: |
+          apt-get update
+          apt-get install -y python3-vcstool
+          cd src && vcs import < rover_land/rover.repos
+          # until roverrobotics_ros2 drops its old copy of the package, ignore it (two packages with one name)
+          rm -rf roverrobotics_ros2/roverrobotics_gazebo
+
+      - name: Install dependencies
+        run: |
+          rosdep update --rosdistro "$ROS_DISTRO"
+          rosdep install --from-paths src --ignore-src -y
+
+      - name: Build
+        run: |
+          source /opt/ros/$ROS_DISTRO/setup.bash
+          colcon build --event-handlers console_cohesion+ --packages-up-to roverrobotics_gazebo
+
+      - name: Check the launch files load
+        run: |
+          source install/setup.bash
+          ros2 launch roverrobotics_gazebo world.launch.py list_zones:=true
+          ros2 launch roverrobotics_gazebo world.launch.py world:=sidewalk list_zones:=true
+
+      - name: Generated worlds match the generator
+        run: |
+          apt-get install -y python3-numpy python3-opencv python3-pil fonts-dejavu-core
+          cd src/rover_land/roverrobotics_gazebo/worlds/generator && python3 check.py

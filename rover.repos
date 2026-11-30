@@ -1,0 +1,9 @@
+# Repositories Rover Land needs besides itself. From your workspace's src folder:
+#   vcs import < rover_land/rover.repos
+# roverrobotics_ros2 provides roverrobotics_description (the robot models, the same files the real robots use)
+# and roverrobotics_input_manager (pad driving).
+repositories:
+  roverrobotics_ros2:
+    type: git
+    url: https://github.com/RoverRobotics/roverrobotics_ros2.git
+    version: jazzy
