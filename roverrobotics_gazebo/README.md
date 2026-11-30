@@ -103,6 +103,40 @@ ros2 launch roverrobotics_gazebo world.launch.py world:=sidewalk list_zones:=tru
 | `traffic` | `true` | sidewalk world only: run `scripts/city_traffic.py` (crossing signals and scripted vehicles); `false` leaves the signals at their start state and the vehicles parked in their lanes |
 | `x`, `y`, `z`, `yaw` | `0, 0, 0.05, 0` | spawn pose for `spawn_zone:=custom`; given without `spawn_zone`, they select `custom` (with another zone they are ignored, with a warning) |
 
+### Several robots in one world
+
+Give each robot a `name`: its topics move under `/<name>/` (`/<name>/cmd_vel`, `/<name>/odometry/wheels`,
+`/<name>/joint_states`, `/<name>/scan`, `/<name>/imu/data`, `/<name>/front_camera/...`), its frames get the
+`<name>/` prefix (`<name>/odom` -> `<name>/base_link` -> ... on the shared `/tf`) and its gz model is called `<name>`.
+Start the world with the first robot, then add more to the running world with `spawn_robot.launch.py`:
+
+```bash
+ros2 launch roverrobotics_gazebo world.launch.py robot:=pro name:=pro1 spawn_zone:=start
+ros2 launch roverrobotics_gazebo spawn_robot.launch.py robot:=mini name:=mini1 spawn_zone:=ramp_05
+ros2 launch roverrobotics_gazebo spawn_robot.launch.py robot:=max name:=max1 spawn_zone:=gravel camera:=true
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/mini1/cmd_vel
+```
+
+How it works (`launch/rr_robots.py`): the robot's expanded URDF gets every gz `<topic>`, `<odom_topic>`,
+`<tf_topic>` moved under `/<name>/` and every `<frame_id>`, `<child_frame_id>`, `<gz_frame_id>` prefixed with
+`<name>/`; `robot_state_publisher` runs in the `<name>` namespace with `frame_prefix: <name>/`; the Pro's
+`pro_sim_cmd_vel.py` uses relative topics, so the namespace applies. The URDFs in `roverrobotics_description` are not
+changed. The gz Sensors and IMU systems, which the URDFs load from their lidar and IMU accessories, are stripped from
+every spawned robot and loaded once per world by the `rr_sensors_system` helper model: a second Sensors system builds
+a second render scene and crashes the server. Measured with a Pro, a Mini and a Max (with camera) in Rover Land:
+real-time factor about 0.5 on a 20-thread laptop CPU.
+
+### Driving with a PS5 or PS4 controller
+
+```bash
+ros2 launch roverrobotics_gazebo sim_teleop.launch.py                  # PS5, drives /cmd_vel
+ros2 launch roverrobotics_gazebo sim_teleop.launch.py controller:=ps4 name:=mini1
+```
+
+`joy_linux` + `roverrobotics_input_manager`'s `joys_manager` with `config/sim_topics.yaml` (left stick drives, right
+stick turns, right stick up/down moves the Pro's flippers, D-pad steps the speed limits). The pad mappings in
+`config/` are copies of `roverrobotics_driver/config/ps{4,5}_controller_config.yaml`.
+
 Only one simulation can run per `GZ_PARTITION`: `world.launch.py` and `pro_tracked_sim.launch.py` refuse to
 start when a Gazebo server is already running in it (two servers would share `/clock`, `/tf`,
 `/odometry/wheels` and `/cmd_vel`). To run two at once, give each its own `GZ_PARTITION` and `ROS_DOMAIN_ID`.
@@ -132,7 +166,7 @@ Expected warnings at start: `XML Element[gz_frame_id] ... not defined in SDF` fo
 schema does not list it) and `Ogre2Camera::SetVisibilityMask` for each camera (gz-rendering).
 
 There is no Zero or Max 2WD description in `roverrobotics_description`; `zero` and `max_2wd` use
-`rover_2wd.urdf` (2WD with castors) as a stand-in. The robot table is at the top of `launch/world.launch.py`
+`rover_2wd.urdf` (2WD with castors) as a stand-in. The robot table is at the top of `launch/rr_robots.py`
 (URDF and camera mount per robot), so a new robot is one line.
 
 Wheeled robots: `/cmd_vel`, `/odometry/wheels`, `/tf` (odom -> base_link from `DiffDrive`, plus the URDF

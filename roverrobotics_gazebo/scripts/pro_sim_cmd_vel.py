@@ -57,9 +57,10 @@ class ProSimCmdVel(Node):
         self.sign = self.declare_parameter('flipper_effort_sign', -1.0).value
         rate = self.declare_parameter('rate', 50.0).value
 
-        self.track_pub = self.create_publisher(Twist, '/rover_pro/tracks/cmd_vel', 10)
-        self.flipper_pub = self.create_publisher(Float64, '/rover_pro/flipper/cmd_vel', 10)
-        self.create_subscription(Twist, '/cmd_vel', self.on_cmd_vel, 10)
+        # relative names: /cmd_vel etc. without a namespace, /<name>/cmd_vel etc. for a named robot
+        self.track_pub = self.create_publisher(Twist, 'rover_pro/tracks/cmd_vel', 10)
+        self.flipper_pub = self.create_publisher(Float64, 'rover_pro/flipper/cmd_vel', 10)
+        self.create_subscription(Twist, 'cmd_vel', self.on_cmd_vel, 10)
         self.last = Twist()
         self.last_time = None
         self.timed_out = True

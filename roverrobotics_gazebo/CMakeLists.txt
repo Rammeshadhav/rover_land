@@ -22,7 +22,7 @@ target_link_libraries(rover_track_visuals gz-sim::gz-sim gz-plugin::register gz-
 install(TARGETS rover_track_visuals LIBRARY DESTINATION lib)
 
 install(
-  DIRECTORY launch worlds models
+  DIRECTORY launch worlds models config
   DESTINATION share/${PROJECT_NAME}
   PATTERN "generator" EXCLUDE
 )
