@@ -33,8 +33,6 @@ jobs:
           apt-get update
           apt-get install -y python3-vcstool
           cd src && vcs import < rover_land/rover.repos
-          # until roverrobotics_ros2 drops its old copy of the package, ignore it (two packages with one name)
-          rm -rf roverrobotics_ros2/roverrobotics_gazebo
 
       - name: Install dependencies
         run: |
