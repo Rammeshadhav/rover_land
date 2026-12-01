@@ -79,6 +79,20 @@ sudo rosdep init 2>/dev/null; rosdep update
 
 `ros-jazzy-ros-gz` installs Gazebo Harmonic together with the ROS 2 connection, so you do not install Gazebo separately.
 
+The city world's traffic and crossing signals (`scripts/city_traffic.py`) also need Gazebo's Python libraries. ROS does
+not ship them, so add the Gazebo package server once and install them from there:
+
+```bash
+# Allow packages from the Gazebo servers
+sudo curl https://packages.osrfoundation.org/gazebo.gpg --output /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/gazebo-stable.list > /dev/null
+
+# Gazebo's Python libraries (gz.transport13 and gz.msgs10)
+sudo apt update && sudo apt install -y python3-gz-transport13 python3-gz-msgs10
+```
+
+Without them everything else works; only the city traffic stays parked (see [Troubleshooting](#10-troubleshooting)).
+
 ### 2.3 Download Rover Land and build it
 
 ```bash
@@ -367,6 +381,7 @@ positions in `roverrobotics_gazebo/worlds/markers.yaml`, for testing detection.
 | `No Gazebo world is running` (from `spawn_robot.launch.py`) | Start the world first with `world.launch.py`, in a terminal with the same `ROS_DOMAIN_ID` and `GZ_PARTITION`. |
 | Different `ROS_DOMAIN_ID` in two terminals | Topics are invisible across domains: use the same value (or none) in every terminal. |
 | Warnings like `gz_frame_id … not defined in SDF` or `Ogre2Camera::SetVisibilityMask` | Expected; harmless. |
+| `ModuleNotFoundError: No module named 'gz'` from `city_traffic.py` (city world) | Gazebo's Python libraries are missing: do the second block of step 2.2. Or start the city without traffic: `world:=sidewalk traffic:=false`. |
 | `depot` world takes long to start | It downloads its model from Gazebo Fuel the first time; needs internet. |
 
 Still stuck? Open an issue: https://github.com/RoverRobotics/rover_land/issues (include the full terminal output).
